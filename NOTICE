@@ -1,0 +1,21 @@
+This server is built on the Pretendo Network NEX stack:
+
+  - github.com/PretendoNetwork/nex-go
+  - github.com/PretendoNetwork/nex-protocols-go
+  - github.com/PretendoNetwork/nex-protocols-common-go
+  - github.com/PretendoNetwork/plogger-go
+
+all licensed under the GNU Affero General Public License v3.0.
+
+internal/nex-protocols-common-go-patch/ is a vendored fork of
+nex-protocols-common-go with a Ranking module extended for per-mode
+leaderboard queries (GetRankingsByMode) and common-data storage. It keeps its
+own upstream AGPL-3.0 LICENSE.
+
+The code is derived from Protarium-Network/sonic-lost-world-nex (AGPL-3.0).
+
+The OlliOlli NEX configuration (access key 60e5df12, game server ID
+101a5e00, NEX 3.6.16) comes from kinnay's nexwiiu.json
+(https://kinnay.github.io/data/nexwiiu.json); the title IDs come from the
+wiiubrew title database (https://wiiubrew.org/wiki/Title_database). No
+proprietary Nintendo, Roll7 or Curve Digital code or assets are included.

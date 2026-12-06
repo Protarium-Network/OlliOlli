@@ -1,0 +1,58 @@
+name: nex-olliolli
+
+# Serveur NEX OlliOlli (Wii U) : PRUDP UDP 60510 (authentification) et
+# 60511 (securise), plus son propre PostgreSQL.
+#
+# Les comptes sont geres par un account-server externe (non inclus) qui doit
+# rediriger OlliOlli vers ce serveur via PN_GAME_SERVERS. Voir README.md.
+#
+# Toutes les valeurs viennent de .env (voir .env.example).
+# Demarrage : docker compose up -d --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: olli
+      POSTGRES_USER: olli
+      POSTGRES_PASSWORD: "${OLLI_POSTGRES_PASSWORD:?OLLI_POSTGRES_PASSWORD manquant dans .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U olli -d olli"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - olli-postgres:/var/lib/postgresql/data
+
+  nex:
+    build: .
+    image: nex-olliolli:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PN_OLLI_AUTH_PORT: "60510"
+      PN_OLLI_SECURE_PORT: "60511"
+      # IP publique envoyee a la console pour le serveur securise.
+      PN_OLLI_SECURE_HOST: "${PN_OLLI_SECURE_HOST:?PN_OLLI_SECURE_HOST manquant dans .env}"
+      PN_OLLI_POSTGRES_URI: "postgres://olli:${OLLI_POSTGRES_PASSWORD}@postgres:5432/olli?sslmode=disable"
+      PN_OLLI_KERBEROS_PASSWORD: "${PN_OLLI_KERBEROS_PASSWORD:?PN_OLLI_KERBEROS_PASSWORD manquant dans .env}"
+      # 0 = jetons NEX verifies avec les secrets de l'account-server.
+      PN_OLLI_LOCAL_MODE: "${PN_OLLI_LOCAL_MODE:-0}"
+      PN_OLLI_SETTINGS_PATH: /home/go/app/settings.json
+      PN_OLLI_NEX_TOKEN_AES_KEY: "${PN_OLLI_NEX_TOKEN_AES_KEY:-}"
+      PN_OLLI_NEX_PASSWORD_SECRET: "${PN_OLLI_NEX_PASSWORD_SECRET:-}"
+      PN_OLLI_NEX_VERSION: "${PN_OLLI_NEX_VERSION:-}"
+      PN_OLLI_LEGACY_SIGNATURE: "${PN_OLLI_LEGACY_SIGNATURE:-}"
+      PN_OLLI_STRUCTURE_HEADER: "${PN_OLLI_STRUCTURE_HEADER:-}"
+      # Decale la date envoyee aux consoles (en jours) : change la map du Daily Grind.
+      PN_OLLI_DAILY_OFFSET_DAYS: "${PN_OLLI_DAILY_OFFSET_DAYS:-0}"
+    ports:
+      # PRUDP, UDP uniquement. A ouvrir / rediriger vers cette machine.
+      - "60510:60510/udp"
+      - "60511:60511/udp"
+
+volumes:
+  olli-postgres:
